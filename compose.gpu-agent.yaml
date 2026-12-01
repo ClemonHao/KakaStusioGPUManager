@@ -1,0 +1,29 @@
+name: portable-gpu-agent
+services:
+  gpu-agent:
+    image: portable-ai-executor:${EXECUTOR_TAG:-dev}
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    command: [ai-executor, gpu-agent, --port, "8090"]
+    environment:
+      EXECUTOR_CONFIG: /etc/executor/config.yaml
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    volumes:
+      - ${GPU_AGENT_CONFIG_FILE:-./config/gpu-agent.example.yaml}:/etc/executor/config.yaml:ro
+    secrets: [gpu_agent_token]
+    ports: ["${GPU_AGENT_BIND:-127.0.0.1}:${GPU_AGENT_PORT:-8090}:8090"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MONITOR_GPU_UUID:?Set MONITOR_GPU_UUID to the monitored GPU UUID}"]
+              capabilities: [gpu]
+secrets:
+  gpu_agent_token:
+    file: ${GPU_AGENT_TOKEN_FILE:-./.runtime/secrets/gpu_agent_token}

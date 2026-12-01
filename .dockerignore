@@ -1,0 +1,9 @@
+.venv
+.git
+.runtime
+secrets
+.env
+__pycache__
+.pytest_cache
+*.egg-info
+config/local.yaml

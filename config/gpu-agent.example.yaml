@@ -1,0 +1,13 @@
+# Runs on the computer physically hosting the monitored GPU.
+# Native run: change secret paths to .runtime/secrets/gpu_agent_token.
+clients:
+  - id: node-agent
+    token_file: /run/secrets/gpu_agent_token
+gpu_agent_token_file: /run/secrets/gpu_agent_token
+gpus:
+  - id: a-shared
+    node_id: computer-a
+    gpu_uuid: GPU-REPLACE-A1
+    mode: shared
+    monitor:
+      source: nvidia_smi

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.runtime/
+secrets/
+.env
+config/local.yaml
+config/*.previous
+config/*.lock
+
+agent.yaml
+config/agent.local.yaml
+data/

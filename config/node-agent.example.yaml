@@ -1,0 +1,23 @@
+# Download a hub-pinned agent.yaml from the 4175 node page instead of guessing the fingerprint.
+name: my-computer
+server_url: null
+hub_fingerprint: REPLACE_WITH_THE_64_CHARACTER_HUB_FINGERPRINT
+discovery: true
+allow_insecure_lan: true
+state_dir: ./data
+heartbeat_seconds: 15
+sample_seconds: 5
+report_seconds: 15
+mock_enabled: false
+# Empty means discover local NVIDIA GPUs at startup. CPU-only machines still register.
+gpus: []
+workflows: {}
+# A registered workflow can be added as follows (paths are local to THIS node):
+# workflows:
+#   h3-ref2va:
+#     file: ./workflows/h3-api.json
+#     output_root: /path/to/ComfyUI/output
+#     release_models_after: true
+#     bindings:
+#       prompt: {node: '6', input: text, type: string, max_length: 4000}
+#       seed: {node: '3', input: seed, type: integer, minimum: 0, maximum: 4294967295}

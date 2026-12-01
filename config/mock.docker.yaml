@@ -1,0 +1,14 @@
+database_url_file: /run/secrets/database_url
+broker_url_file: /run/secrets/broker_url
+storage_root: /data
+backend: mock
+# Explicitly enabled for this mock deployment; disable these endpoints for normal integration.
+mock_api_enabled: true
+lease_seconds: 60
+poll_seconds: 1
+max_attempts: 3
+clients:
+  - id: kaka-studio
+    token_file: /run/secrets/api_token
+# To enable outbound events, add webhook_url and webhook_secret_file for this client
+# and mount that secret in the relevant application services. URLs are administrator-owned.

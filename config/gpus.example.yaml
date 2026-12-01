@@ -1,0 +1,38 @@
+# Central service example. Replace GPU UUIDs and VPN/LAN addresses before use.
+database_url: sqlite:///.runtime/executor.db
+storage_root: .runtime/files
+backend: mock
+clients:
+  - id: kaka-studio
+    token_file: .runtime/secrets/api_token
+    gpu_monitor: true
+gpus:
+  - id: a-shared
+    node_id: computer-a
+    gpu_uuid: GPU-REPLACE-A1
+    mode: shared
+    comfyui_url: http://192.168.1.101:8189
+    shared_policy:
+      max_utilization_percent: 5
+      max_memory_used_mib: 1024
+      min_memory_free_mib: 8192
+      idle_seconds: 60
+    monitor:
+      source: remote
+      agent_url: http://192.168.1.101:8090
+      token_file: .runtime/secrets/gpu_agent_token
+  - id: a-comfy
+    node_id: computer-a
+    gpu_uuid: GPU-REPLACE-A2
+    mode: comfyui
+    comfyui_url: http://192.168.1.101:8188
+  - id: b-comfy-1
+    node_id: computer-b
+    gpu_uuid: GPU-REPLACE-B1
+    mode: comfyui
+    comfyui_url: http://192.168.1.102:8188
+  - id: b-comfy-2
+    node_id: computer-b
+    gpu_uuid: GPU-REPLACE-B2
+    mode: comfyui
+    comfyui_url: http://192.168.1.102:8189

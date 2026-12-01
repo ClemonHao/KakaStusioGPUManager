@@ -1,0 +1,122 @@
+name: portable-ai-executor
+
+x-app: &app
+  image: portable-ai-executor:${EXECUTOR_TAG:-dev}
+  build: .
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  environment:
+    EXECUTOR_CONFIG: /etc/executor/config.yaml
+  volumes:
+    - ${EXECUTOR_CONFIG_FILE:-./config/mock.docker.yaml}:/etc/executor/config.yaml:ro
+    - artifacts:/data
+  secrets: [database_url, broker_url, api_token]
+  networks: [private]
+  depends_on:
+    init-db:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: executor
+      POSTGRES_USER: executor
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U executor -d executor"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.1-alpine
+    restart: unless-stopped
+    hostname: executor-rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: executor
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - 'export RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbit_password)"; exec docker-entrypoint.sh rabbitmq-server'
+    secrets: [rabbit_password]
+    volumes: [rabbit_data:/var/lib/rabbitmq]
+    networks: [private]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  init-db:
+    <<: *app
+    restart: "no"
+    command: [ai-executor, init]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: [ai-executor, api]
+    networks: [private, ingress]
+    ports: ["${EXECUTOR_BIND:-127.0.0.1}:${EXECUTOR_PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  dispatcher:
+    <<: *app
+    command: [ai-executor, dispatcher]
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    command: [celery, -A, app.worker:celery_app, worker, --loglevel=WARNING, --concurrency=2]
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  notifier:
+    <<: *app
+    command: [ai-executor, notifier]
+    # Optional outbound notifications need an egress network. No inbound port is published.
+    networks: [private, egress]
+
+networks:
+  private:
+    internal: true
+  egress: {}
+  ingress: {}
+
+volumes:
+  postgres_data:
+  rabbit_data:
+  artifacts:
+
+secrets:
+  postgres_password:
+    file: ${EXECUTOR_SECRETS_DIR:-./.runtime/secrets}/postgres_password
+  rabbit_password:
+    file: ${EXECUTOR_SECRETS_DIR:-./.runtime/secrets}/rabbit_password
+  database_url:
+    file: ${EXECUTOR_SECRETS_DIR:-./.runtime/secrets}/database_url
+  broker_url:
+    file: ${EXECUTOR_SECRETS_DIR:-./.runtime/secrets}/broker_url
+  api_token:
+    file: ${EXECUTOR_SECRETS_DIR:-./.runtime/secrets}/api_token
