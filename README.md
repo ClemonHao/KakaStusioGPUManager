@@ -15,6 +15,6 @@
 
 start_agent.py 可单独运行；start_console.py 是宿主集成启动器，默认寻找父目录中的卡卡后端，也可用 --portal-root 指定后端根目录。Python 3.12+；KAKA_VENV_ROOT 可指定共享虚拟环境。模块单独运行 Agent 时用根 agent.yaml；宿主兼容入口会读取宿主 config/agent.local.yaml。
 
-不要直接对主仓库执行全量覆盖更新。先在本仓库提交并推送，再由主仓库更新 gitlink，锁定已审核的具体提交。当前尚未推送 GitHub。
+不要直接对主仓库执行全量覆盖更新。先在本仓库提交并推送，再由主仓库更新 gitlink，锁定已审核的具体提交。发布时先推送本仓库提交，再推送引用它的主仓库提交。
 
 [Agent 安装](docs/AGENT_INSTALL.md) · [一键启动](docs/ONE_CLICK_START.md) · [分布式设计](docs/DISTRIBUTED_AGENTS.md) · [原执行引擎说明](docs/LEGACY_EXECUTOR_README.md)
